@@ -328,25 +328,25 @@ UK Access Management Federation, and eduGAIN:
 <span class="x">                    'certificates' =&gt; [</span>
 <span class="x">                        'SURFconext-metadata-signer.pem',</span>
 <span class="x">                    ],</span>
-<span class="x">                ],</span>
-<span class="x">            ],</span>
-<span class="x">            'attributewhitelist' =&gt; [</span>
-<span class="x">                [</span>
-<span class="x">                    '#EntityAttributes#' =&gt; [</span>
-<span class="x">                        '#urn:oasis:names:tc:SAML:attribute:assurance-certification#'</span>
-<span class="x">                         =&gt; ['#https://refeds.org/sirtfi#'],</span>
-<span class="x">                        '#http://macedir.org/entity-category-support#'</span>
-<span class="x">                         =&gt; ['#http://refeds.org/category/research-and-scholarship#'],</span>
-<span class="x">                    ],</span>
-<span class="x">                ],</span>
-<span class="x">                [</span>
-<span class="x">                    '#RegistrationInfo#' =&gt; [</span>
-<span class="x">                        '#registrationAuthority#'</span>
-<span class="x">                        =&gt; '#http://www.surfconext.nl/#',</span>
-<span class="x">                    ],</span>
-<span class="x">                    '#EntityAttributes#' =&gt; [</span>
-<span class="x">                        '#urn:oasis:names:tc:SAML:attribute:assurance-certification#'</span>
-<span class="x">                        =&gt; ['#https://refeds.org/sirtfi#'],</span>
+<span class="x">                    'attributewhitelist' =&gt; [</span>
+<span class="x">                        [</span>
+<span class="x">                            '#EntityAttributes#' =&gt; [</span>
+<span class="x">                                '#urn:oasis:names:tc:SAML:attribute:assurance-certification#'</span>
+<span class="x">                                 =&gt; ['#https://refeds.org/sirtfi#'],</span>
+<span class="x">                                '#http://macedir.org/entity-category-support#'</span>
+<span class="x">                                 =&gt; ['#http://refeds.org/category/research-and-scholarship#'],</span>
+<span class="x">                            ],</span>
+<span class="x">                        ],</span>
+<span class="x">                        [</span>
+<span class="x">                            '#RegistrationInfo#' =&gt; [</span>
+<span class="x">                                '#authority#'</span>
+<span class="x">                                =&gt; '#http://www.surfconext.nl/#',</span>
+<span class="x">                            ],</span>
+<span class="x">                            '#EntityAttributes#' =&gt; [</span>
+<span class="x">                                '#urn:oasis:names:tc:SAML:attribute:assurance-certification#'</span>
+<span class="x">                                =&gt; ['#https://refeds.org/sirtfi#'],</span>
+<span class="x">                            ],</span>
+<span class="x">                        ],</span>
 <span class="x">                    ],</span>
 <span class="x">                ],</span>
 <span class="x">            ],</span>
@@ -546,7 +546,7 @@ be sure to use them from the authoritative source.
   </code>
   entity-category.
   Another example is filtering identity providers from a specific federation, by filtering on specific values of the
-  registrationAuthority inside the RegistrationInfo.
+  authority inside the RegistrationInfo.
  </dd>
 </dl>
 <p>
