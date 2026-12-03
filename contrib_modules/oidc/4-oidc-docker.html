@@ -280,7 +280,24 @@ image containing the OIDC module. You can remove
   --build
  </code>
  to reuse an
-existing container.
+existing container. Run the commands below from the root of this
+repository.
+</p>
+<p>
+ The containers join the conformance suite's Docker network,
+ <code>
+  conformance-suite_default
+ </code>
+ , so start the suite first (see
+ <a href="5-oidc-conformance.html">
+  Conformance
+ </a>
+ ). To run the OP without the suite,
+create the network with
+ <code>
+  docker network create conformance-suite_default
+ </code>
+ .
 </p>
 <div class="highlight">
  <pre><span></span><code><span class="c1"># Use current branch/git checkout. Composer installs local checkout</span>
@@ -288,6 +305,11 @@ existing container.
 
 <span class="c1"># Use a specific module version</span>
 <span class="nv">OIDC_VERSION</span><span class="o">=</span>dev-master<span class="w"> </span>docker-compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span>--project-directory<span class="w"> </span>.<span class="w"> </span>up<span class="w"> </span>--build
+
+<span class="c1"># Keep authorization codes and access tokens in the protocol cache only,</span>
+<span class="c1"># on a Memcached container which is also the lock store</span>
+<span class="nv">OIDC_VERSION</span><span class="o">=</span>@dev<span class="w"> </span>docker-compose<span class="w"> </span>-f<span class="w"> </span>docker/docker-compose.yml<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>-f<span class="w"> </span>docker/docker-compose.cache-only.yml<span class="w"> </span>--project-directory<span class="w"> </span>.<span class="w"> </span>up<span class="w"> </span>--build
 </code></pre>
 </div>
 <p>
