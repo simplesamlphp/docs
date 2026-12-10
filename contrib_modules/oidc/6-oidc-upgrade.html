@@ -95,6 +95,24 @@
  This is an upgrade guide from versions 1 → 6. Review the changes and
 apply those relevant to your deployment.
 </p>
+<h2 id="version-661-to-662">
+ Version 6.6.1 to 6.6.2
+</h2>
+<p>
+ A fix for authorization codes kept in the cache only
+(
+ <code>
+  ModuleConfig::OPTION_PROTOCOL_CACHE_ONLY_ARTIFACTS
+ </code>
+ ). A code's claim in the
+lock store was kept for the code lifetime configured when it was claimed, plus
+three hours and a minute. A code issued before the lifetime was lowered by more
+than that margin could outlive its claim: a request which stalled for longer
+than the claim lasted, between claiming such a code and recording its use,
+could let a second request redeem the code too. The claim a redemption takes
+is now kept at least until its code expires, and a minute past it. No
+configuration change is required.
+</p>
 <h2 id="version-660-to-661">
  Version 6.6.0 to 6.6.1
 </h2>
