@@ -104,6 +104,9 @@ It complements the inline comments in
   Caching protocol artifacts
  </li>
  <li>
+  Outbound destination policy
+ </li>
+ <li>
   Relying Party (RP) administration UI
  </li>
  <li>
@@ -611,6 +614,259 @@ Redis failover which may have dropped recent writes.
 <p>
  Codes and access tokens kept in the cache only before the outage are lost, and
 their users log in again.
+</p>
+<h2 id="outbound-destination-policy">
+ Outbound destination policy
+</h2>
+<p>
+ The OpenID Provider (OP) sends requests to URLs named by somebody else:
+</p>
+<ul>
+ <li>
+  a client's
+  <code>
+   jwks_uri
+  </code>
+  or
+  <code>
+   signed_jwks_uri
+  </code>
+  , to verify what the client signed;
+ </li>
+ <li>
+  a client's
+  <code>
+   backchannel_logout_uri
+  </code>
+  , to deliver a Logout Token;
+ </li>
+ <li>
+  with OpenID Federation enabled, entity statements and Trust Mark documents,
+where one statement says which URL to fetch next.
+ </li>
+</ul>
+<p>
+ Without a restriction, such a URL could make the OP send requests into its own
+network. So the OP refuses a request if:
+</p>
+<ul>
+ <li>
+  the URL is not
+  <code>
+   https
+  </code>
+  , or has a user name or password in it;
+ </li>
+ <li>
+  the host is, or resolves to, a loopback, private, link-local or otherwise
+non-public address, even if it has public addresses as well;
+ </li>
+ <li>
+  the host does not resolve.
+ </li>
+</ul>
+<p>
+ Every redirect the OP follows is checked in the same way. No setting is needed
+for this. For a refused request, the log has an error with the text
+ <code>
+  Outbound request
+ </code>
+ and the reason.
+</p>
+<p>
+ An egress firewall, or a proxy which can not reach internal networks, is a
+stronger protection than a check in the application. Use it where you can.
+</p>
+<h3 id="allowing-an-internal-destination">
+ Allowing an internal destination
+</h3>
+<p>
+ If the OP has to reach an internal address, allow it in
+ <code>
+  module_oidc.php
+ </code>
+ . Use the narrowest range which covers the destination, so
+that the rest of the network stays out of reach:
+</p>
+<div class="highlight">
+ <pre><span></span><code><span class="x">ModuleConfig::OPTION_OUTBOUND_ALLOWED_CIDRS =&gt; ['10.1.2.3/32'],</span>
+</code></pre>
+</div>
+<p>
+ If a range can not describe the destination, because its address changes or
+its name is only in
+ <code>
+  /etc/hosts
+ </code>
+ , allow the host instead:
+</p>
+<div class="highlight">
+ <pre><span></span><code><span class="x">ModuleConfig::OPTION_OUTBOUND_ALLOWED_HOSTS =&gt; ['rp.internal.example'],</span>
+</code></pre>
+</div>
+<p>
+ The address of such a host is not checked, so whoever controls the name decides
+where the request goes. Only list hosts you operate yourself.
+</p>
+<p>
+ If the OP reaches the Internet through a proxy, and can not resolve public host
+names itself, the address of a host can not be checked, and the request is
+refused. In that case, list the hosts the OP has to reach here, whoever operates
+them, and restrict destinations in the proxy.
+</p>
+<p>
+ To allow plain
+ <code>
+  http
+ </code>
+ as well, add it to the schemes. The rules on addresses
+still apply. When the OP fetches keys or OpenID Federation documents, it only
+follows a redirect to an
+ <code>
+  https
+ </code>
+ URL, also with
+ <code>
+  http
+ </code>
+ allowed:
+</p>
+<div class="highlight">
+ <pre><span></span><code><span class="x">ModuleConfig::OPTION_OUTBOUND_ALLOWED_SCHEMES =&gt; ['https', 'http'],</span>
+</code></pre>
+</div>
+<p>
+ A range which is not valid CIDR notation is an error: until it is corrected,
+authorization and token requests fail, and no back-channel logout request is
+sent.
+</p>
+<h3 id="address-pinning">
+ Address pinning
+</h3>
+<p>
+ Whoever controls a host name can answer with a public address when the OP
+checks it, and with an internal one a moment later, when the OP connects. So
+the OP connects to the addresses it checked, instead of resolving the name
+again. The certificate is still validated against the host name.
+</p>
+<p>
+ This needs the cURL handler of Guzzle, and does not work through a proxy, which
+resolves the name itself.
+ <code>
+  ModuleConfig::OPTION_OUTBOUND_ADDRESS_PINNING_MODE
+ </code>
+ says what happens where the connection can not be pinned. Its value is a case of
+ <code>
+  \SimpleSAML\OpenID\Codebooks\AddressPinningModeEnum
+ </code>
+ , or its string value:
+</p>
+<ul>
+ <li>
+  <code>
+   Preferred
+  </code>
+  (
+  <code>
+   'preferred'
+  </code>
+  , the default): the address is checked, the request
+is sent, and a warning is logged.
+ </li>
+ <li>
+  <code>
+   Required
+  </code>
+  (
+  <code>
+   'required'
+  </code>
+  ): the request is refused. Behind a proxy, that is
+every request, except to the hosts you allow by name and to URLs with an IP
+address in place of a host name.
+ </li>
+ <li>
+  <code>
+   Disabled
+  </code>
+  (
+  <code>
+   'disabled'
+  </code>
+  ): nothing is pinned, and nothing is logged. Use it if
+a proxy decides which destinations can be reached.
+ </li>
+</ul>
+<h3 id="certificates-of-back-channel-logout-endpoints">
+ Certificates of back-channel logout endpoints
+</h3>
+<p>
+ The OP verifies the certificate of a client's
+ <code>
+  backchannel_logout_uri
+ </code>
+ , since a
+Logout Token says which user logs out. If the certificate is issued by a
+certificate authority (CA) the server does not trust, such as an internal one,
+name a file with the CA certificates to trust in place of the server's own:
+</p>
+<div class="highlight">
+ <pre><span></span><code><span class="x">ModuleConfig::OPTION_BACKCHANNEL_LOGOUT_HTTP_CLIENT_OPTIONS =&gt; [</span>
+<span class="x">    'verify' =&gt; '/etc/ssl/certs/ca-with-internal.pem',</span>
+<span class="x">],</span>
+</code></pre>
+</div>
+<p>
+ The option takes any
+ <a href="https://docs.guzzlephp.org/en/stable/request-options.html">
+  Guzzle request
+option
+ </a>
+ . These have a
+default which is not Guzzle's:
+</p>
+<ul>
+ <li>
+  <code>
+   timeout
+  </code>
+  : 3 seconds for each request, not including the time the check of the
+destination takes to look up the host name. The lookups run one after another,
+so if DNS does not answer, a logout which concerns several clients takes the sum
+of them.
+ </li>
+ <li>
+  <code>
+   connect_timeout
+  </code>
+  : 3 seconds to connect, within the
+  <code>
+   timeout
+  </code>
+  . If you raise the
+  <code>
+   timeout
+  </code>
+  for a client which is slow to connect, raise this one as well.
+ </li>
+ <li>
+  <code>
+   allow_redirects
+  </code>
+  :
+  <code>
+   false
+  </code>
+  , since a redirect could take the Logout Token to
+another party. A redirect is logged as an error.
+ </li>
+</ul>
+<p>
+ Only use
+ <code>
+  'verify' =&gt; false
+ </code>
+ for testing.
 </p>
 <h2 id="relying-party-rp-administration">
  Relying Party (RP) administration
