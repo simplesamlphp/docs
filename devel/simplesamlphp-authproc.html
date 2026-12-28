@@ -261,15 +261,59 @@
 </code></pre>
 </div>
 <p>
- This configuration will execute
- <em>
-  Auth Proc Filters
- </em>
- one by one, with the priority value in increasing order. When
- <em>
-  Auth Proc Filters
- </em>
- is configured in multiple places, in example both globally, in the hosted IdP and remote SP metadata, then the list is interleaved sorted by priority.
+ Filters run in increasing numerical order. In this example,
+ <code>
+  core:AttributeMap
+ </code>
+ (10) runs before
+ <code>
+  core:TargetedID
+ </code>
+ (20), then
+ <code>
+  core:AttributeLimit
+ </code>
+ (50) and
+ <code>
+  consent:Consent
+ </code>
+ (90).
+</p>
+<p>
+ SimpleSAMLphp combines filters from all configuration sources into one list. For example, a filter with priority 15 in the SP metadata runs between the global filters at 10 and 20.
+</p>
+<p>
+ If filters in different sources have the same priority, all of them run. At that priority, the order is:
+</p>
+<ol>
+ <li>
+  Global configuration (
+  <code>
+   authproc.idp
+  </code>
+  or
+  <code>
+   authproc.sp
+  </code>
+  , depending on the processing mode)
+ </li>
+ <li>
+  IdP metadata (
+  <code>
+   authproc
+  </code>
+  )
+ </li>
+ <li>
+  SP metadata (
+  <code>
+   authproc
+  </code>
+  )
+ </li>
+</ol>
+<p>
+ Within a single PHP array, use a different priority for each filter. Repeating an array key replaces its earlier value before SimpleSAMLphp reads the configuration.
 </p>
 <p>
  The most important parameter of each item on the list is the
