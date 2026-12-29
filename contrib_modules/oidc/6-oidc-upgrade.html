@@ -95,6 +95,50 @@
  This is an upgrade guide from versions 1 → 6. Review the changes and
 apply those relevant to your deployment.
 </p>
+<h2 id="version-680-to-681">
+ Version 6.8.0 to 6.8.1
+</h2>
+<p>
+ A log entry of the module is on one line, so that what another party sends can't look
+like an entry of its own. In earlier versions, a line break in it went to the log as it
+was. The server of a client could send one in its response to a back-channel logout
+request. With OpenID Federation enabled, anyone could put one into an entity identifier
+which the OP looks up. This is about the log only: what the OP accepts or refuses is the
+same as in 6.8.0.
+</p>
+<p>
+ No configuration change is required. If a program reads these log entries, adjust it:
+</p>
+<ul>
+ <li>
+  In the message, a line break, any other control character, and an invisible formatting
+character, such as one that changes the direction of the text, are replaced with a
+space. Several in a row become one space. A message which is not valid UTF-8 keeps its
+printable ASCII characters only.
+ </li>
+ <li>
+  The array after the message is JSON, and no longer the output of
+  <code>
+   var_export()
+  </code>
+  . The
+characters above are JSON escapes there, such as
+  <code>
+   \n
+  </code>
+  , and bytes which are not valid
+UTF-8 are U+FFFD. An object in the array is a string with the output of
+  <code>
+   var_export()
+  </code>
+  ,
+and what is more than 100 arrays deep is
+  <code>
+   (nested too deeply)
+  </code>
+  .
+ </li>
+</ul>
 <h2 id="version-67-to-68">
  Version 6.7 to 6.8
 </h2>
@@ -118,23 +162,23 @@ endpoint without checking who had signed it, or which Trust Mark it was about.
 </p>
 <ul>
  <li>
-  If a client in OIDC &gt; Client Registry has a Signed JWKS URI, check its Federation
-JWKS: it has to have exactly one key with the
+  If a client in OIDC &gt; Client Registry has a Signed JWKS URI and a Federation JWKS,
+check the latter: it has to have exactly one key with the
   <code>
    kid
   </code>
-  which the client's signed JWKS
-names in its header. Without such a key, the OP can't get the keys of the client any
-more, and refuses its client assertions and signed Request Objects. It was enough that
-any of the keys verified the signature.
+  which the client's
+signed JWKS names in its header. Without such a key, the OP can't get the keys of the
+client any more, and refuses its client assertions and signed Request Objects. It was
+enough that any of the keys verified the signature.
  </li>
  <li>
   Upgrade all nodes at once, and don't let nodes with this version and with an
 earlier one serve requests at the same time. Neither finds what the other wrote to
 the protocol cache and the federation cache. So a token or a client which one of
 them revokes or disables can still be accepted by the other, which has a cached
-copy of its own, and an authorization code, client assertion or Request Object
-can be used once with each of them.
+copy of its own. An authorization code, a client assertion, and a Request Object
+which registers its client (OpenID Federation) can be used once with each of them.
  </li>
  <li>
   If you keep authorization codes or access tokens in the cache only
@@ -148,10 +192,10 @@ a client whose access token is in the cache only has to get a new one. Tokens
 with a row in the database, such as every refresh token, stay valid.
  </li>
  <li>
-  A client assertion or a Request Object which was used just before the upgrade can
-be used once more until it expires, since the OP finds no record of its use. If that
-matters to you, keep traffic away from the OP during the upgrade, and until the last
-one has expired.
+  A client assertion, or a Request Object which registers its client, can be used again
+if it was used just before the upgrade, since the OP finds no record of its use. If that
+matters to you, keep traffic away from the OP during the upgrade, and until a minute
+after the last one has expired: the OP allows for that much difference between clocks.
  </li>
  <li>
   If you have to go back to an earlier version, empty both caches before it serves
@@ -245,22 +289,18 @@ a Request Object, an entity statement, a Trust Mark or a signed JWKS.
   in it is refused.
  </li>
  <li>
-  A claim with a JSON object where an array is needed, such as in
+  An
   <code>
    aud
   </code>
-  , is refused,
-and so is an
-  <code>
-   aud
-  </code>
-  with anything but strings in it, such as a number.
+  which is a JSON object, or has anything but strings in it, such as a number,
+is refused where the OP checks the audience, such as in a client assertion.
  </li>
  <li>
-  An error in a metadata policy makes the whole trust chain invalid, whichever
-entity type the policy is about, and so does a critical operator the OP does not
-know, whether a policy uses it or not. In both cases, another trust chain of the
-same entity can still be used.
+  A metadata policy which has an error in it, or can't be combined with the one above
+it, makes the whole trust chain invalid, whichever entity type it is about. So does a
+critical operator the OP does not know, whether a policy uses it or not. In both cases,
+another trust chain of the same entity can still be used.
  </li>
  <li>
   Metadata policies which were refused by mistake are accepted: an
@@ -306,10 +346,11 @@ the one chain which was cached leaves relying parties out.
 </ul>
 <p>
  In the text of the library's log messages, what comes from another party, such as an
-entity identifier, is in double quotes, on one line, and cut after 500 characters. The
-array printed after a message still has it as it is. What the OP fetches is no longer
-logged when it is fetched, but at the debug level, entity configurations, Trust Marks
-and trust chains still are when the OP evaluates them.
+entity identifier, is on one line, and cut after 500 characters at most. Most of it is
+in double quotes. In 6.8.0, the array printed after a message still has it as it is, line
+breaks included (see "Version 6.8.0 to 6.8.1"). What the OP fetches is no longer logged
+when it is fetched, but at the debug level, entity configurations, Trust Marks and trust
+chains still are when the OP evaluates them.
 </p>
 <h2 id="version-670-to-671">
  Version 6.7.0 to 6.7.1
