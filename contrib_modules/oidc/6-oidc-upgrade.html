@@ -95,6 +95,82 @@
  This is an upgrade guide from versions 1 → 6. Review the changes and
 apply those relevant to your deployment.
 </p>
+<h2 id="version-681-to-682">
+ Version 6.8.1 to 6.8.2
+</h2>
+<p>
+ A security fix. Some actions in OIDC &gt; Client Registry wrote the secret of the client to
+the log, in plain text. The log has the client ID only now. All versions from 6.0.0 to
+6.8.1 are affected. No configuration change is required.
+</p>
+<p>
+ The log of an earlier version can still have such secrets. If anyone who should not know
+them has, or has had, access to the log or to a copy of it, such as in a backup or in a
+central log system, replace them:
+</p>
+<ol>
+ <li>
+  Upgrade every node first, since an earlier version can write the new secret to the log
+too.
+ </li>
+ <li>
+  Look for these messages in the log. The array after the message has the client ID under
+  <code>
+   id
+  </code>
+  .
+    - "Client has been added." and "Client secret has been reset.": these are in the log
+    if
+  <code>
+   logging.level
+  </code>
+  in
+  <code>
+   config.php
+  </code>
+  was
+  <code>
+   INFO
+  </code>
+  or
+  <code>
+   DEBUG
+  </code>
+  , or was not set.
+    - "Client has been deleted.", "Client with given entity identifier already exists."
+    and "Client with generated ID already exists.": these are in the log at
+  <code>
+   WARNING
+  </code>
+  and
+  <code>
+   NOTICE
+  </code>
+  too, which is the level in the configuration template of SimpleSAMLphp.
+ </li>
+ <li>
+  In OIDC &gt; Client Registry, reset the secret of each of these clients which is still
+there. If you can't search all of the log, do this for every confidential client.
+ </li>
+ <li>
+  With a protocol cache, wait until the earlier copies of these clients have expired. Until
+then, a node can use such a copy, with the old secret. This takes 10 minutes, unless you
+set another time in
+  <code>
+   ModuleConfig::OPTION_PROTOCOL_CLIENT_ENTITY_CACHE_DURATION
+  </code>
+  .
+ </li>
+ <li>
+  Give each client its new secret, as the registry shows it now.
+ </li>
+</ol>
+<p>
+ The registry shows no secret for a public client, which does not authenticate with it, but
+the log can have it. If you make such a client confidential later, disable it in the same
+change, then reset its secret, and then enable it. With a protocol cache, wait as in step 4
+after each of these changes.
+</p>
 <h2 id="version-680-to-681">
  Version 6.8.0 to 6.8.1
 </h2>
