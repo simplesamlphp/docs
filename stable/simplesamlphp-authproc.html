@@ -121,6 +121,11 @@
      </a>
     </li>
     <li>
+     <a href="#naming-filters">
+      Naming filters
+     </a>
+    </li>
+    <li>
      <a href="#auth-proc-filters-included-in-the-simplesamlphp-distribution">
       Auth Proc Filters included in the SimpleSAMLphp distribution
      </a>
@@ -467,8 +472,33 @@ The code must return either
 </p>
 <div class="highlight">
  <pre><span></span><code><span class="x">'authproc' =&gt; [</span>
-<span class="x">    40 =&gt; 'core:TargetedID',</span>
-<span class="x">    '%precondition' =&gt; 'return $attributes["displayName"] === "John Doe";',</span>
+<span class="x">    40 =&gt; [</span>
+<span class="x">        'class' =&gt; 'core:TargetedID',</span>
+<span class="x">        '%precondition' =&gt; 'return $attributes["displayName"] === "John Doe";',</span>
+<span class="x">    ],</span>
+<span class="x">],</span>
+</code></pre>
+</div>
+<h2 id="naming-filters">
+ Naming filters
+</h2>
+<p>
+ Any filter can be given a name with the
+ <code>
+  %name
+ </code>
+ option, a short text that says what it is for.
+It does not change how the filter behaves. When a filter throws, whether while it is loaded or while it runs,
+a line is logged with its class, its priority and this name,
+which helps to tell apart several filters of the same class.
+</p>
+<div class="highlight">
+ <pre><span></span><code><span class="x">'authproc' =&gt; [</span>
+<span class="x">    54 =&gt; [</span>
+<span class="x">        'class' =&gt; 'core:AttributeAlter',</span>
+<span class="x">        '%name' =&gt; 'Full name from the HR system',</span>
+<span class="x">        // ...</span>
+<span class="x">    ],</span>
 <span class="x">],</span>
 </code></pre>
 </div>
